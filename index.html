@@ -136,31 +136,22 @@
             btn.disabled = true;
             btn.textContent = "Отправка в облако...";
 
-            const { error } = await db.from('items').insert([{
-                name: name,
-                description: desc,
-                price: price,
-                likes: 0,
-                author: USER_NAME,
-                author_id: USER_ID,
-                owner: USER_NAME,
-                owner_id: USER_ID,
-                on_sale: true
-            }]);
+            const { data: result, error } = await db.rpc('create_item_tx', {
+                p_name: name,
+                p_desc: desc,
+                p_price: price,
+                p_author_id: USER_ID,
+                p_author_name: USER_NAME
+            });
 
             btn.disabled = false;
             btn.textContent = "Создать и выставить на аукцион";
 
-            if (error) {
-                alert("Ошибка: " + error.message);
+            if (error || result !== 'OK') {
+                alert("Ошибка: " + (error ? error.message : result));
                 return;
             }
 
-            nameInput.value = '';
-            descInput.value = '';
-            priceInput.value = '';
-            switchTab('auction');
-        }
 
         async function buyItem(id) {
             const { data: result, error } = await db.rpc('buy_item_tx', {
