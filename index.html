@@ -3,37 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Лавка Артефактов — Онлайн</title>
+    <title>Лавка Артефактов</title>
+    <link rel="stylesheet" href="style.css">
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <style>
-        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background-color: #18181b; color: #e4e4e7; max-width: 600px; margin: 0 auto; padding: 16px; }
-        .top-bar { display: flex; justify-content: space-between; align-items: center; background-color: #27272a; padding: 12px 16px; border-radius: 12px; border: 1px solid #3f3f46; margin-bottom: 16px; }
-        .top-bar h1 { margin: 0; font-size: 18px; color: #fbbf24; }
-        .user-name { font-size: 12px; color: #a1a1aa; margin-top: 2px; }
-        .balance-badge { background-color: #422006; color: #fbbf24; padding: 6px 12px; border-radius: 8px; font-weight: bold; font-size: 15px; border: 1px solid #78350f; }
-        .tabs { display: flex; gap: 8px; margin-bottom: 16px; }
-        .tab-btn { flex: 1; background-color: #27272a; color: #a1a1aa; border: 1px solid #3f3f46; padding: 10px 6px; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 13px; }
-        .tab-btn.active { background-color: #d97706; color: #fff; border-color: #d97706; }
-        .create-box { background-color: #27272a; padding: 15px; border-radius: 12px; border: 1px solid #3f3f46; margin-bottom: 20px; }
-        input, textarea { width: 100%; box-sizing: border-box; background-color: #18181b; border: 1px solid #52525b; color: #fff; padding: 10px; border-radius: 8px; margin-bottom: 10px; font-family: inherit; }
-        textarea { resize: vertical; height: 70px; }
-        .action-btn { background-color: #d97706; color: #fff; border: none; padding: 12px; border-radius: 8px; font-weight: bold; cursor: pointer; width: 100%; font-size: 15px; }
-        .action-btn:disabled { background-color: #52525b; cursor: wait; }
-        .items-list { display: flex; flex-direction: column; gap: 12px; }
-        .item-card { background-color: #27272a; border: 1px solid #3f3f46; border-radius: 12px; padding: 14px; }
-        .item-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
-        .item-title { font-size: 17px; font-weight: bold; color: #fcd34d; }
-        .item-price { background-color: #422006; color: #fbbf24; padding: 4px 8px; border-radius: 6px; font-size: 13px; font-weight: bold; }
-        .item-meta { font-size: 12px; color: #71717a; margin-bottom: 8px; }
-        .item-desc { font-size: 14px; color: #d4d4d8; line-height: 1.4; margin-bottom: 12px; }
-        .item-footer { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #3f3f46; padding-top: 10px; }
-        .small-btn { background-color: #3f3f46; color: #fff; border: none; padding: 7px 12px; border-radius: 6px; font-size: 13px; font-weight: bold; cursor: pointer; }
-        .buy-btn { background-color: #15803d; }
-        .buy-btn:disabled { background-color: #3f3f46; color: #71717a; cursor: not-allowed; }
-        .hidden { display: none; }
-        .empty-msg { text-align: center; color: #71717a; padding: 30px 0; }
-    </style>
 </head>
 <body>
     <div class="top-bar">
@@ -41,10 +14,16 @@
             <h1>🔮 Лавка Артефактов</h1>
             <div class="user-name" id="userNameDisplay">Загрузка...</div>
         </div>
-        <div style="display: flex; gap: 6px;">
-            <div class="balance-badge">⭐ <span id="userStars">...</span></div>
-            <div class="balance-badge">🪙 <span id="userBalance">...</span></div>
+        <div class="res-group">
+            <button class="small-btn buy-btn" id="claimBtn" onclick="claimHourly()">⏳ Доход</button>
+            <div class="balance-badge" title="Жетоны Гильдии">🏴‍☠️ <span id="userTokens">0</span></div>
+            <div class="balance-badge" title="Звездочки">⭐ <span id="userStars">0</span></div>
+            <div class="balance-badge" title="Золото">🪙 <span id="userBalance">0</span></div>
         </div>
+    </div>
+
+    <div class="guild-banner">
+        🗡️ Банк Гильдии Воров: <b id="guildBankDisplay">0</b> 🪙 <span style="color:#a1a1aa;font-size:12px;">(10% делится каждый час по 🏴‍☠️)</span>
     </div>
 
     <div class="tabs">
@@ -52,245 +31,29 @@
         <button class="tab-btn" id="tabCatalog" onclick="switchTab('catalog')">🏆 Зал Славы</button>
         <button class="tab-btn" id="tabInventory" onclick="switchTab('inventory')">🎒 Сундук (<span id="invCount">0</span>)</button>
         <button class="tab-btn" id="tabCreate" onclick="switchTab('create')">🔨 Кузница</button>
+        <button class="tab-btn" id="tabPurgatory" onclick="switchTab('purgatory')">🧹 Очистка (<span id="purgCount">0</span>)</button>
+        <button class="tab-btn" id="tabShame" onclick="switchTab('shame')">💩 Антирейтинг</button>
     </div>
 
     <div id="viewAuction" class="items-list"><div class="empty-msg">Загрузка...</div></div>
     <div id="viewCatalog" class="items-list hidden"></div>
     <div id="viewInventory" class="items-list hidden"></div>
+    <div id="viewPurgatory" class="items-list hidden"></div>
+    <div id="viewShame" class="items-list hidden"></div>
 
     <div id="viewCreate" class="create-box hidden">
-        <input type="text" id="itemName" placeholder="Название (например: Сапоги Тихого Шага)" maxlength="40">
-        <textarea id="itemDesc" placeholder="Опишите историю или магическое свойство предмета..." maxlength="250"></textarea>
-        <input type="number" id="itemPrice" placeholder="Цена в золоте (например: 120)" min="1" max="10000">
-        <button class="action-btn" id="createBtn" onclick="createItem()">Создать и выставить на аукцион</button>
+        <div class="hint-text">Ковка стоит 50 🪙 • Старт торгов всегда 5 🪙 • Лимит: 3 лота</div>
+        <input type="text" id="itemName" placeholder="Название артефакта" maxlength="40">
+        <textarea id="itemDesc" placeholder="История или магическое свойство..." maxlength="250"></textarea>
+        <select id="itemDuration">
+            <option value="5">Длительность торгов: 5 минут</option>
+            <option value="60" selected>Длительность торгов: 1 час</option>
+            <option value="360">Длительность торгов: 6 часов</option>
+            <option value="1440">Длительность торгов: 24 часа</option>
+        </select>
+        <button class="action-btn" id="createBtn" onclick="createItem()">Выковать за 50 🪙</button>
     </div>
 
-    <script>
-        const SUPABASE_URL = 'https://qqbgwygteckhihccjktm.supabase.co';
-        const SUPABASE_KEY = 'sb_publishable_mn7c8bQpkb0m8I6bZ6WdRw_KKV8_Jnx';
-        const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-
-        const tg = window.Telegram?.WebApp;
-        if (tg) tg.expand();
-
-        const tgUser = tg?.initDataUnsafe?.user;
-        const USER_ID = tgUser ? String(tgUser.id) : 'pc_test_id';
-        const USER_NAME = tgUser ? (tgUser.username ? `@${tgUser.username}` : tgUser.first_name) : 'Тестовый Маг (ПК)';
-
-        document.getElementById('userNameDisplay').textContent = `Игрок: ${USER_NAME}`;
-
-        let balance = 500;
-        let stars = 20;
-        let items = [];
-
-        async function syncUser() {
-            let { data } = await db.from('users').select('*').eq('tg_id', USER_ID).maybeSingle();
-            if (!data) {
-                const res = await db.from('users').insert([{ tg_id: USER_ID, username: USER_NAME, balance: 500, stars: 20 }]).select().single();
-                data = res.data;
-            }
-            if (data) {
-                balance = data.balance;
-                stars = data.stars;
-                document.getElementById('userBalance').textContent = balance;
-                document.getElementById('userStars').textContent = stars;
-            }
-        }
-
-        async function loadAllData() {
-            await syncUser();
-            const { data, error } = await db.from('items').select('*').order('id', { ascending: false });
-            if (error) {
-                document.getElementById('viewAuction').innerHTML = `<div class="empty-msg">Ошибка базы: ${error.message}</div>`;
-                return;
-            }
-            items = data || [];
-            renderAll();
-        }
-        function switchTab(tab) {
-            ['Auction', 'Catalog', 'Inventory', 'Create'].forEach(name => {
-                document.getElementById('view' + name).classList.add('hidden');
-                document.getElementById('tab' + name).classList.remove('active');
-            });
-            const cap = tab.charAt(0).toUpperCase() + tab.slice(1);
-            document.getElementById('view' + cap).classList.remove('hidden');
-            document.getElementById('tab' + cap).classList.add('active');
-            loadAllData();
-        }
-
-        async function createItem() {
-            const nameInput = document.getElementById('itemName');
-            const descInput = document.getElementById('itemDesc');
-            const priceInput = document.getElementById('itemPrice');
-            const btn = document.getElementById('createBtn');
-
-            const name = nameInput.value.trim();
-            const desc = descInput.value.trim();
-            const price = parseInt(priceInput.value);
-
-            if (!name || !desc || isNaN(price) || price <= 0) {
-                alert("Заполните название, описание и укажите цену!");
-                return;
-            }
-
-            btn.disabled = true;
-            btn.textContent = "Отправка в облако...";
-
-            const { data: result, error } = await db.rpc('create_item_tx', {
-                p_name: name,
-                p_desc: desc,
-                p_price: price,
-                p_author_id: USER_ID,
-                p_author_name: USER_NAME
-            });
-
-            btn.disabled = false;
-            btn.textContent = "Создать и выставить на аукцион";
-
-             if (error || result !== 'OK') {
-                alert("Ошибка: " + (error ? error.message : result));
-                return;
-            }
-
-            nameInput.value = '';
-            descInput.value = '';
-            priceInput.value = '';
-            switchTab('auction');
-        }
-
-        async function buyItem(id) {
-            const { data: result, error } = await db.rpc('buy_item_tx', {
-                p_item_id: id,
-                p_buyer_id: USER_ID,
-                p_buyer_name: USER_NAME
-            });
-            if (error) return alert("Ошибка сети: " + error.message);
-            if (result !== 'OK') alert(result);
-            await loadAllData();
-        }
-
-        async function sellFromInventory(id) {
-            const item = items.find(i => i.id === id);
-            if (!item) return;
-
-            const newPriceStr = prompt(`За сколько золота выставить «${item.name}»?`, item.price);
-            if (newPriceStr === null) return;
-
-            const newPrice = parseInt(newPriceStr);
-            if (isNaN(newPrice) || newPrice <= 0) return alert("Введите корректную цену!");
-
-            await db.from('items').update({ price: newPrice, on_sale: true }).eq('id', id);
-            await loadAllData();
-        }
-
-        async function cancelSale(id) {
-            await db.from('items').update({ on_sale: false }).eq('id', id);
-            await loadAllData();
-        }
-
-        async function likeItem(id) {
-            const { data: result, error } = await db.rpc('like_item_tx', {
-                p_item_id: id,
-                p_voter_id: USER_ID
-            });
-            if (error) return alert("Ошибка сети: " + error.message);
-            if (result !== 'OK') alert(result);
-            await loadAllData();
-        }
-
-        function escapeHTML(str) {
-            const div = document.createElement('div');
-            div.textContent = str || '';
-            return div.innerHTML;
-        }
-
-        function createCardHTML(item, mode, rankIndex = 0) {
-            const isMine = item.owner_id === USER_ID;
-            const isMyCreation = item.author_id === USER_ID;
-            const canAfford = balance >= item.price;
-
-            let rightAction = '';
-            if (mode === 'auction') {
-                rightAction = isMine
-                    ? `<button class="small-btn" onclick="cancelSale(${item.id})">Снять</button>`
-                    : `<button class="small-btn buy-btn" ${canAfford ? '' : 'disabled'} onclick="buyItem(${item.id})">Купить 🪙${item.price}</button>`;
-            } else if (mode === 'inventory') {
-                rightAction = item.on_sale
-                    ? `<span style="color: #fbbf24; font-size: 12px;">На торгах (🪙${item.price})</span>`
-                    : `<button class="small-btn buy-btn" onclick="sellFromInventory(${item.id})">Продать</button>`;
-            } else if (mode === 'catalog') {
-                rightAction = item.on_sale
-                    ? `<span style="color: #4ade80; font-size: 12px;">В продаже (🪙${item.price})</span>`
-                    : `<span style="color: #71717a; font-size: 12px;">В коллекции</span>`;
-            }
-
-            const rankPrefix = mode === 'catalog' ? `#${rankIndex + 1} ` : '';
-            const priceBadge = mode === 'inventory' ? `⭐ ${item.likes}` : `🪙 ${item.price}`;
-            const likeDisabled = (isMine || isMyCreation || stars <= 0) ? 'disabled style="opacity:0.5;cursor:not-allowed;"' : '';
-
-            return `
-                <div class="item-header">
-                    <span class="item-title">${rankPrefix}${escapeHTML(item.name)}</span>
-                    <span class="item-price">${priceBadge}</span>
-                </div>
-                <div class="item-meta">Создатель: ${escapeHTML(item.author)} • Владелец: ${escapeHTML(item.owner)}</div>
-                <div class="item-desc">${escapeHTML(item.description)}</div>
-                <div class="item-footer">
-                    <button class="small-btn" ${likeDisabled} onclick="likeItem(${item.id})">⭐ ${item.likes}</button>
-                    ${rightAction}
-                </div>`;
-        }
-
-        function renderAll() {
-            const myItems = items.filter(i => i.owner_id === USER_ID);
-            document.getElementById('invCount').textContent = myItems.length;
-
-            // 1. Вкладка Торги (только в продаже)
-            const auctionList = document.getElementById('viewAuction');
-            auctionList.innerHTML = '';
-            const saleItems = items.filter(i => i.on_sale);
-            if (saleItems.length === 0) {
-                auctionList.innerHTML = '<div class="empty-msg">На торгах пока пусто!</div>';
-            } else {
-                saleItems.forEach(item => {
-                    const card = document.createElement('div');
-                    card.className = 'item-card';
-                    card.innerHTML = createCardHTML(item, 'auction');
-                    auctionList.appendChild(card);
-                });
-            }
-
-            // 2. Вкладка Зал Славы (ВСЕ предметы, отсортированные по лайкам от большего к меньшему)
-            const catalogList = document.getElementById('viewCatalog');
-            catalogList.innerHTML = '';
-            const sortedItems = [...items].sort((a, b) => b.likes - a.likes || b.id - a.id);
-            if (sortedItems.length === 0) {
-                catalogList.innerHTML = '<div class="empty-msg">Артефактов пока нет.</div>';
-            } else {
-                sortedItems.forEach((item, idx) => {
-                    const card = document.createElement('div');
-                    card.className = 'item-card';
-                    card.innerHTML = createCardHTML(item, 'catalog', idx);
-                    catalogList.appendChild(card);
-                });
-            }
-
-            // 3. Вкладка Сундук (инвентарь игрока)
-            const invList = document.getElementById('viewInventory');
-            invList.innerHTML = '';
-            if (myItems.length === 0) {
-                invList.innerHTML = '<div class="empty-msg">Ваш сундук пуст.</div>';
-            } else {
-                myItems.forEach(item => {
-                    const card = document.createElement('div');
-                    card.className = 'item-card';
-                    card.innerHTML = createCardHTML(item, 'inventory');
-                    invList.appendChild(card);
-                });
-            }
-        }
-
-        loadAllData();
-    </script>
+    <script src="app.js"></script>
 </body>
 </html>
