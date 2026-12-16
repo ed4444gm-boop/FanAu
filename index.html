@@ -7,120 +7,28 @@
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <style>
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            background-color: #18181b;
-            color: #e4e4e7;
-            max-width: 600px;
-            margin: 0 auto;
-            padding: 16px;
-        }
-        .top-bar {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            background-color: #27272a;
-            padding: 12px 16px;
-            border-radius: 12px;
-            border: 1px solid #3f3f46;
-            margin-bottom: 16px;
-        }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background-color: #18181b; color: #e4e4e7; max-width: 600px; margin: 0 auto; padding: 16px; }
+        .top-bar { display: flex; justify-content: space-between; align-items: center; background-color: #27272a; padding: 12px 16px; border-radius: 12px; border: 1px solid #3f3f46; margin-bottom: 16px; }
         .top-bar h1 { margin: 0; font-size: 18px; color: #fbbf24; }
         .user-name { font-size: 12px; color: #a1a1aa; margin-top: 2px; }
-        .balance-badge {
-            background-color: #422006;
-            color: #fbbf24;
-            padding: 6px 12px;
-            border-radius: 8px;
-            font-weight: bold;
-            font-size: 15px;
-            border: 1px solid #78350f;
-        }
+        .balance-badge { background-color: #422006; color: #fbbf24; padding: 6px 12px; border-radius: 8px; font-weight: bold; font-size: 15px; border: 1px solid #78350f; }
         .tabs { display: flex; gap: 8px; margin-bottom: 16px; }
-        .tab-btn {
-            flex: 1;
-            background-color: #27272a;
-            color: #a1a1aa;
-            border: 1px solid #3f3f46;
-            padding: 10px 6px;
-            border-radius: 8px;
-            cursor: pointer;
-            font-weight: bold;
-            font-size: 13px;
-        }
+        .tab-btn { flex: 1; background-color: #27272a; color: #a1a1aa; border: 1px solid #3f3f46; padding: 10px 6px; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 13px; }
         .tab-btn.active { background-color: #d97706; color: #fff; border-color: #d97706; }
-        .create-box {
-            background-color: #27272a;
-            padding: 15px;
-            border-radius: 12px;
-            border: 1px solid #3f3f46;
-            margin-bottom: 20px;
-        }
-        input, textarea {
-            width: 100%;
-            box-sizing: border-box;
-            background-color: #18181b;
-            border: 1px solid #52525b;
-            color: #fff;
-            padding: 10px;
-            border-radius: 8px;
-            margin-bottom: 10px;
-            font-family: inherit;
-        }
+        .create-box { background-color: #27272a; padding: 15px; border-radius: 12px; border: 1px solid #3f3f46; margin-bottom: 20px; }
+        input, textarea { width: 100%; box-sizing: border-box; background-color: #18181b; border: 1px solid #52525b; color: #fff; padding: 10px; border-radius: 8px; margin-bottom: 10px; font-family: inherit; }
         textarea { resize: vertical; height: 70px; }
-        .action-btn {
-            background-color: #d97706;
-            color: #fff;
-            border: none;
-            padding: 12px;
-            border-radius: 8px;
-            font-weight: bold;
-            cursor: pointer;
-            width: 100%;
-            font-size: 15px;
-        }
+        .action-btn { background-color: #d97706; color: #fff; border: none; padding: 12px; border-radius: 8px; font-weight: bold; cursor: pointer; width: 100%; font-size: 15px; }
         .action-btn:disabled { background-color: #52525b; cursor: wait; }
         .items-list { display: flex; flex-direction: column; gap: 12px; }
-        .item-card {
-            background-color: #27272a;
-            border: 1px solid #3f3f46;
-            border-radius: 12px;
-            padding: 14px;
-        }
-        .item-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 6px;
-        }
+        .item-card { background-color: #27272a; border: 1px solid #3f3f46; border-radius: 12px; padding: 14px; }
+        .item-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
         .item-title { font-size: 17px; font-weight: bold; color: #fcd34d; }
-        .item-price {
-            background-color: #422006;
-            color: #fbbf24;
-            padding: 4px 8px;
-            border-radius: 6px;
-            font-size: 13px;
-            font-weight: bold;
-        }
+        .item-price { background-color: #422006; color: #fbbf24; padding: 4px 8px; border-radius: 6px; font-size: 13px; font-weight: bold; }
         .item-meta { font-size: 12px; color: #71717a; margin-bottom: 8px; }
         .item-desc { font-size: 14px; color: #d4d4d8; line-height: 1.4; margin-bottom: 12px; }
-        .item-footer {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            border-top: 1px solid #3f3f46;
-            padding-top: 10px;
-        }
-        .small-btn {
-            background-color: #3f3f46;
-            color: #fff;
-            border: none;
-            padding: 7px 12px;
-            border-radius: 6px;
-            font-size: 13px;
-            font-weight: bold;
-            cursor: pointer;
-        }
+        .item-footer { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #3f3f46; padding-top: 10px; }
+        .small-btn { background-color: #3f3f46; color: #fff; border: none; padding: 7px 12px; border-radius: 6px; font-size: 13px; font-weight: bold; cursor: pointer; }
         .buy-btn { background-color: #15803d; }
         .buy-btn:disabled { background-color: #3f3f46; color: #71717a; cursor: not-allowed; }
         .hidden { display: none; }
@@ -133,7 +41,7 @@
             <h1>🔮 Лавка Артефактов</h1>
             <div class="user-name" id="userNameDisplay">Загрузка...</div>
         </div>
-        <div class="balance-badge">🪙 <span id="userBalance">500</span></div>
+        <div class="balance-badge">🪙 <span id="userBalance">...</span></div>
     </div>
 
     <div class="tabs">
@@ -153,7 +61,7 @@
     </div>
 
     <script>
-        const SUPABASE_URL = 'https://qqbgwygteckhihccjktm.supabase.co';
+        const SUPABASE_URL = 'https://supabase.co';
         const SUPABASE_KEY = 'sb_publishable_mn7c8bQpkb0m8I6bZ6WdRw_KKV8_Jnx';
         const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
@@ -161,31 +69,31 @@
         if (tg) tg.expand();
 
         const tgUser = tg?.initDataUnsafe?.user;
-        const CURRENT_USER = tgUser 
-            ? (tgUser.username ? `@${tgUser.username}` : tgUser.first_name) 
-            : "Тестовый Маг (ПК)";
+        const USER_ID = tgUser ? String(tgUser.id) : 'pc_test_id';
+        const USER_NAME = tgUser ? (tgUser.username ? `@${tgUser.username}` : tgUser.first_name) : 'Тестовый Маг (ПК)';
 
-        document.getElementById('userNameDisplay').textContent = `Игрок: ${CURRENT_USER}`;
+        document.getElementById('userNameDisplay').textContent = `Игрок: ${USER_NAME}`;
 
-        let balance = parseInt(localStorage.getItem('fantasy_balance_online'));
-        if (isNaN(balance)) balance = 500;
+        let balance = 500;
         let items = [];
 
-        function saveBalance() {
-            localStorage.setItem('fantasy_balance_online', balance);
-            document.getElementById('userBalance').textContent = balance;
+        async function syncUser() {
+            let { data } = await db.from('users').select('*').eq('tg_id', USER_ID).maybeSingle();
+            if (!data) {
+                const res = await db.from('users').insert([{ tg_id: USER_ID, username: USER_NAME, balance: 500 }]).select().single();
+                data = res.data;
+            }
+            if (data) {
+                balance = data.balance;
+                document.getElementById('userBalance').textContent = balance;
+            }
         }
 
-        async function loadItems() {
-            const { data, error } = await db
-                .from('items')
-                .select('*')
-                .order('id', { ascending: false });
-
+        async function loadAllData() {
+            await syncUser();
+            const { data, error } = await db.from('items').select('*').order('id', { ascending: false });
             if (error) {
-                console.error(error);
-                document.getElementById('viewAuction').innerHTML = 
-                    `<div class="empty-msg">Ошибка базы: ${error.message}</div>`;
+                document.getElementById('viewAuction').innerHTML = `<div class="empty-msg">Ошибка базы: ${error.message}</div>`;
                 return;
             }
             items = data || [];
@@ -199,7 +107,7 @@
             const cap = tab.charAt(0).toUpperCase() + tab.slice(1);
             document.getElementById('view' + cap).classList.remove('hidden');
             document.getElementById('tab' + cap).classList.add('active');
-            renderAll();
+            loadAllData();
         }
 
         async function createItem() {
@@ -225,8 +133,9 @@
                 description: desc,
                 price: price,
                 likes: 0,
-                author: CURRENT_USER,
-                owner: CURRENT_USER,
+                author: USER_NAME,
+                owner: USER_NAME,
+                owner_id: USER_ID,
                 on_sale: true
             }]);
 
@@ -234,43 +143,36 @@
             btn.textContent = "Создать и выставить на аукцион";
 
             if (error) {
-                alert("Ошибка при создании: " + error.message);
+                alert("Ошибка: " + error.message);
                 return;
             }
 
             nameInput.value = '';
             descInput.value = '';
             priceInput.value = '';
-            await loadItems();
             switchTab('auction');
         }
 
         async function buyItem(id) {
-            const item = items.find(i => i.id === id);
-            if (!item || !item.on_sale || item.owner === CURRENT_USER) return;
-            if (balance < item.price) {
-                alert("Недостаточно золота!");
-                return;
-            }
-
-            const { error } = await db
-                .from('items')
-                .update({ owner: CURRENT_USER, on_sale: false })
-                .eq('id', id);
+            const { data: result, error } = await db.rpc('buy_item_tx', {
+                p_item_id: id,
+                p_buyer_id: USER_ID,
+                p_buyer_name: USER_NAME
+            });
 
             if (error) {
-                alert("Ошибка покупки: " + error.message);
+                alert("Ошибка сети: " + error.message);
                 return;
             }
-
-            balance -= item.price;
-            saveBalance();
-            await loadItems();
+            if (result !== 'OK') {
+                alert(result);
+            }
+            await loadAllData();
         }
 
         async function sellFromInventory(id) {
             const item = items.find(i => i.id === id);
-            if (!item || item.owner !== CURRENT_USER) return;
+            if (!item) return;
 
             const newPriceStr = prompt(`За сколько золота выставить «${item.name}»?`, item.price);
             if (newPriceStr === null) return;
@@ -282,24 +184,29 @@
             }
 
             await db.from('items').update({ price: newPrice, on_sale: true }).eq('id', id);
-            await loadItems();
+            await loadAllData();
         }
 
         async function cancelSale(id) {
             await db.from('items').update({ on_sale: false }).eq('id', id);
-            await loadItems();
+            await loadAllData();
         }
 
         async function likeItem(id) {
             const item = items.find(i => i.id === id);
             if (!item) return;
 
-            await db.from('items').update({ likes: item.likes + 1 }).eq('id', id);
-            if (item.author !== CURRENT_USER) {
-                balance += 5;
-                saveBalance();
+            const { error: voteErr } = await db.from('votes').insert([{ user_id: USER_ID, item_id: id }]);
+            if (voteErr) {
+                alert("Вы уже оценили этот артефакт!");
+                return;
             }
-            await loadItems();
+
+            await db.from('items').update({ likes: item.likes + 1 }).eq('id', id);
+            if (item.owner_id !== USER_ID) {
+                await db.from('users').update({ balance: balance + 5 }).eq('tg_id', USER_ID);
+            }
+            await loadAllData();
         }
 
         function escapeHTML(str) {
@@ -309,8 +216,7 @@
         }
 
         function renderAll() {
-            saveBalance();
-            const myItems = items.filter(i => i.owner === CURRENT_USER);
+            const myItems = items.filter(i => i.owner_id === USER_ID);
             document.getElementById('invCount').textContent = myItems.length;
 
             const auctionList = document.getElementById('viewAuction');
@@ -321,7 +227,7 @@
                 auctionList.innerHTML = '<div class="empty-msg">На аукционе пока пусто!</div>';
             } else {
                 saleItems.forEach(item => {
-                    const isMine = item.owner === CURRENT_USER;
+                    const isMine = item.owner_id === USER_ID;
                     const canAfford = balance >= item.price;
                     const rightBtn = isMine
                         ? `<button class="small-btn" onclick="cancelSale(${item.id})">Снять</button>`
@@ -369,7 +275,8 @@
             }
         }
 
-        loadItems();
+        loadAllData();
     </script>
 </body>
 </html>
+
