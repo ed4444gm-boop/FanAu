@@ -147,11 +147,16 @@
             btn.disabled = false;
             btn.textContent = "Создать и выставить на аукцион";
 
-            if (error || result !== 'OK') {
+             if (error || result !== 'OK') {
                 alert("Ошибка: " + (error ? error.message : result));
                 return;
             }
 
+            nameInput.value = '';
+            descInput.value = '';
+            priceInput.value = '';
+            switchTab('auction');
+        }
 
         async function buyItem(id) {
             const { data: result, error } = await db.rpc('buy_item_tx', {
