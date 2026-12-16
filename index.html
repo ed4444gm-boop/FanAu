@@ -41,16 +41,21 @@
             <h1>🔮 Лавка Артефактов</h1>
             <div class="user-name" id="userNameDisplay">Загрузка...</div>
         </div>
-        <div class="balance-badge">🪙 <span id="userBalance">...</span></div>
+        <div style="display: flex; gap: 6px;">
+            <div class="balance-badge">⭐ <span id="userStars">...</span></div>
+            <div class="balance-badge">🪙 <span id="userBalance">...</span></div>
+        </div>
     </div>
 
     <div class="tabs">
-        <button class="tab-btn active" id="tabAuction" onclick="switchTab('auction')">⚖️ Аукцион</button>
-        <button class="tab-btn" id="tabInventory" onclick="switchTab('inventory')">🎒 Инвентарь (<span id="invCount">0</span>)</button>
-        <button class="tab-btn" id="tabCreate" onclick="switchTab('create')">🔨 Создать</button>
+        <button class="tab-btn active" id="tabAuction" onclick="switchTab('auction')">⚖️ Торги</button>
+        <button class="tab-btn" id="tabCatalog" onclick="switchTab('catalog')">🏆 Зал Славы</button>
+        <button class="tab-btn" id="tabInventory" onclick="switchTab('inventory')">🎒 Сундук (<span id="invCount">0</span>)</button>
+        <button class="tab-btn" id="tabCreate" onclick="switchTab('create')">🔨 Кузница</button>
     </div>
 
-    <div id="viewAuction" class="items-list"><div class="empty-msg">Загрузка лотов из облака...</div></div>
+    <div id="viewAuction" class="items-list"><div class="empty-msg">Загрузка...</div></div>
+    <div id="viewCatalog" class="items-list hidden"></div>
     <div id="viewInventory" class="items-list hidden"></div>
 
     <div id="viewCreate" class="create-box hidden">
@@ -61,7 +66,7 @@
     </div>
 
     <script>
-        const SUPABASE_URL = 'https://qqbgwygteckhihccjktm.supabase.co';
+        const SUPABASE_URL = 'https://supabase.co';
         const SUPABASE_KEY = 'sb_publishable_mn7c8bQpkb0m8I6bZ6WdRw_KKV8_Jnx';
         const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
@@ -75,17 +80,20 @@
         document.getElementById('userNameDisplay').textContent = `Игрок: ${USER_NAME}`;
 
         let balance = 500;
+        let stars = 20;
         let items = [];
 
         async function syncUser() {
             let { data } = await db.from('users').select('*').eq('tg_id', USER_ID).maybeSingle();
             if (!data) {
-                const res = await db.from('users').insert([{ tg_id: USER_ID, username: USER_NAME, balance: 500 }]).select().single();
+                const res = await db.from('users').insert([{ tg_id: USER_ID, username: USER_NAME, balance: 500, stars: 20 }]).select().single();
                 data = res.data;
             }
             if (data) {
                 balance = data.balance;
+                stars = data.stars;
                 document.getElementById('userBalance').textContent = balance;
+                document.getElementById('userStars').textContent = stars;
             }
         }
 
@@ -100,7 +108,7 @@
             renderAll();
         }
         function switchTab(tab) {
-            ['Auction', 'Inventory', 'Create'].forEach(name => {
+            ['Auction', 'Catalog', 'Inventory', 'Create'].forEach(name => {
                 document.getElementById('view' + name).classList.add('hidden');
                 document.getElementById('tab' + name).classList.remove('active');
             });
@@ -134,6 +142,7 @@
                 price: price,
                 likes: 0,
                 author: USER_NAME,
+                author_id: USER_ID,
                 owner: USER_NAME,
                 owner_id: USER_ID,
                 on_sale: true
@@ -159,14 +168,8 @@
                 p_buyer_id: USER_ID,
                 p_buyer_name: USER_NAME
             });
-
-            if (error) {
-                alert("Ошибка сети: " + error.message);
-                return;
-            }
-            if (result !== 'OK') {
-                alert(result);
-            }
+            if (error) return alert("Ошибка сети: " + error.message);
+            if (result !== 'OK') alert(result);
             await loadAllData();
         }
 
@@ -178,10 +181,7 @@
             if (newPriceStr === null) return;
 
             const newPrice = parseInt(newPriceStr);
-            if (isNaN(newPrice) || newPrice <= 0) {
-                alert("Введите корректную цену!");
-                return;
-            }
+            if (isNaN(newPrice) || newPrice <= 0) return alert("Введите корректную цену!");
 
             await db.from('items').update({ price: newPrice, on_sale: true }).eq('id', id);
             await loadAllData();
@@ -193,19 +193,12 @@
         }
 
         async function likeItem(id) {
-            const item = items.find(i => i.id === id);
-            if (!item) return;
-
-            const { error: voteErr } = await db.from('votes').insert([{ user_id: USER_ID, item_id: id }]);
-            if (voteErr) {
-                alert("Вы уже оценили этот артефакт!");
-                return;
-            }
-
-            await db.from('items').update({ likes: item.likes + 1 }).eq('id', id);
-            if (item.owner_id !== USER_ID) {
-                await db.from('users').update({ balance: balance + 5 }).eq('tg_id', USER_ID);
-            }
+            const { data: result, error } = await db.rpc('like_item_tx', {
+                p_item_id: id,
+                p_voter_id: USER_ID
+            });
+            if (error) return alert("Ошибка сети: " + error.message);
+            if (result !== 'OK') alert(result);
             await loadAllData();
         }
 
@@ -215,61 +208,87 @@
             return div.innerHTML;
         }
 
+        function createCardHTML(item, mode, rankIndex = 0) {
+            const isMine = item.owner_id === USER_ID;
+            const isMyCreation = item.author_id === USER_ID;
+            const canAfford = balance >= item.price;
+
+            let rightAction = '';
+            if (mode === 'auction') {
+                rightAction = isMine
+                    ? `<button class="small-btn" onclick="cancelSale(${item.id})">Снять</button>`
+                    : `<button class="small-btn buy-btn" ${canAfford ? '' : 'disabled'} onclick="buyItem(${item.id})">Купить 🪙${item.price}</button>`;
+            } else if (mode === 'inventory') {
+                rightAction = item.on_sale
+                    ? `<span style="color: #fbbf24; font-size: 12px;">На торгах (🪙${item.price})</span>`
+                    : `<button class="small-btn buy-btn" onclick="sellFromInventory(${item.id})">Продать</button>`;
+            } else if (mode === 'catalog') {
+                rightAction = item.on_sale
+                    ? `<span style="color: #4ade80; font-size: 12px;">В продаже (🪙${item.price})</span>`
+                    : `<span style="color: #71717a; font-size: 12px;">В коллекции</span>`;
+            }
+
+            const rankPrefix = mode === 'catalog' ? `#${rankIndex + 1} ` : '';
+            const priceBadge = mode === 'inventory' ? `⭐ ${item.likes}` : `🪙 ${item.price}`;
+            const likeDisabled = (isMine || isMyCreation || stars <= 0) ? 'disabled style="opacity:0.5;cursor:not-allowed;"' : '';
+
+            return `
+                <div class="item-header">
+                    <span class="item-title">${rankPrefix}${escapeHTML(item.name)}</span>
+                    <span class="item-price">${priceBadge}</span>
+                </div>
+                <div class="item-meta">Создатель: ${escapeHTML(item.author)} • Владелец: ${escapeHTML(item.owner)}</div>
+                <div class="item-desc">${escapeHTML(item.description)}</div>
+                <div class="item-footer">
+                    <button class="small-btn" ${likeDisabled} onclick="likeItem(${item.id})">⭐ ${item.likes}</button>
+                    ${rightAction}
+                </div>`;
+        }
+
         function renderAll() {
             const myItems = items.filter(i => i.owner_id === USER_ID);
             document.getElementById('invCount').textContent = myItems.length;
 
+            // 1. Вкладка Торги (только в продаже)
             const auctionList = document.getElementById('viewAuction');
             auctionList.innerHTML = '';
             const saleItems = items.filter(i => i.on_sale);
-
             if (saleItems.length === 0) {
-                auctionList.innerHTML = '<div class="empty-msg">На аукционе пока пусто!</div>';
+                auctionList.innerHTML = '<div class="empty-msg">На торгах пока пусто!</div>';
             } else {
                 saleItems.forEach(item => {
-                    const isMine = item.owner_id === USER_ID;
-                    const canAfford = balance >= item.price;
-                    const rightBtn = isMine
-                        ? `<button class="small-btn" onclick="cancelSale(${item.id})">Снять</button>`
-                        : `<button class="small-btn buy-btn" ${canAfford ? '' : 'disabled'} onclick="buyItem(${item.id})">Купить за 🪙${item.price}</button>`;
-
                     const card = document.createElement('div');
                     card.className = 'item-card';
-                    card.innerHTML = `
-                        <div class="item-header">
-                            <span class="item-title">${escapeHTML(item.name)}</span>
-                            <span class="item-price">🪙 ${item.price}</span>
-                        </div>
-                        <div class="item-meta">Автор: ${escapeHTML(item.author)} • Продавец: ${escapeHTML(item.owner)}</div>
-                        <div class="item-desc">${escapeHTML(item.description)}</div>
-                        <div class="item-footer">
-                            <button class="small-btn" onclick="likeItem(${item.id})">⭐ ${item.likes}</button>
-                            ${rightBtn}
-                        </div>`;
+                    card.innerHTML = createCardHTML(item, 'auction');
                     auctionList.appendChild(card);
                 });
             }
 
+            // 2. Вкладка Зал Славы (ВСЕ предметы, отсортированные по лайкам от большего к меньшему)
+            const catalogList = document.getElementById('viewCatalog');
+            catalogList.innerHTML = '';
+            const sortedItems = [...items].sort((a, b) => b.likes - a.likes || b.id - a.id);
+            if (sortedItems.length === 0) {
+                catalogList.innerHTML = '<div class="empty-msg">Артефактов пока нет.</div>';
+            } else {
+                sortedItems.forEach((item, idx) => {
+                    const card = document.createElement('div');
+                    card.className = 'item-card';
+                    card.innerHTML = createCardHTML(item, 'catalog', idx);
+                    catalogList.appendChild(card);
+                });
+            }
+
+            // 3. Вкладка Сундук (инвентарь игрока)
             const invList = document.getElementById('viewInventory');
             invList.innerHTML = '';
             if (myItems.length === 0) {
                 invList.innerHTML = '<div class="empty-msg">Ваш сундук пуст.</div>';
             } else {
                 myItems.forEach(item => {
-                    const statusBadge = item.on_sale
-                        ? `<span style="color: #fbbf24; font-size: 13px;">Выставлен за 🪙${item.price}</span>`
-                        : `<button class="small-btn buy-btn" onclick="sellFromInventory(${item.id})">Выставить на аукцион</button>`;
-
                     const card = document.createElement('div');
                     card.className = 'item-card';
-                    card.innerHTML = `
-                        <div class="item-header">
-                            <span class="item-title">${escapeHTML(item.name)}</span>
-                            <span class="item-price">⭐ ${item.likes}</span>
-                        </div>
-                        <div class="item-meta">Создатель: ${escapeHTML(item.author)}</div>
-                        <div class="item-desc">${escapeHTML(item.description)}</div>
-                        <div class="item-footer">${statusBadge}</div>`;
+                    card.innerHTML = createCardHTML(item, 'inventory');
                     invList.appendChild(card);
                 });
             }
@@ -279,4 +298,3 @@
     </script>
 </body>
 </html>
-
